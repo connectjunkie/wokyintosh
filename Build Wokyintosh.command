@@ -57,6 +57,7 @@ echo "Compiling native Wokyintosh…"
   -framework WebKit \
   -framework CoreLocation \
   -framework ApplicationServices \
+  -framework ServiceManagement \
   "$SRC/main.swift" \
   "$SRC/AppDelegate.swift" \
   "$SRC/NativeBridge.swift" \

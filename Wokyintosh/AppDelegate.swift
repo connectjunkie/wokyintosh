@@ -1,7 +1,8 @@
 import Cocoa
+import ServiceManagement
 import WebKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, WKNavigationDelegate {
     private var window: NSWindow!
     private var webView: WKWebView!
     private var bridge: NativeBridge?
@@ -188,12 +189,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         }
     }
 
+    // MARK: - Launch at login
+
+    /// macOS stores this setting, and the user can also change it in
+    /// System Settings, so read it each time the menu opens.
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(toggleLaunchAtLogin(_:)) {
+            switch SMAppService.mainApp.status {
+            case .enabled: menuItem.state = .on
+            case .requiresApproval: menuItem.state = .mixed
+            default: menuItem.state = .off
+            }
+        }
+        return true
+    }
+
+    @objc private func toggleLaunchAtLogin(_ sender: NSMenuItem) {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+            } else if service.status != .requiresApproval {
+                try service.register()
+            }
+        } catch {
+            // Registering can fail precisely because approval is needed.
+            if service.status != .requiresApproval {
+                showFatal("Could not change Launch at Login: \(error.localizedDescription)")
+                return
+            }
+        }
+        // The user turned it off in System Settings; only they can allow it again.
+        if service.status == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
+        }
+    }
+
     private func buildMainMenu() {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
         mainMenu.addItem(appMenuItem)
 
         let appMenu = NSMenu()
+        let loginItem = NSMenuItem(
+            title: "Launch at Login",
+            action: #selector(toggleLaunchAtLogin(_:)),
+            keyEquivalent: ""
+        )
+        loginItem.target = self
+        appMenu.addItem(loginItem)
+        appMenu.addItem(.separator())
         appMenu.addItem(
             NSMenuItem(
                 title: "Quit Wokyintosh",

@@ -46,6 +46,7 @@ It started as a personal project for my M5 Retro Dock Station, but I decided to 
 - Album artwork
 - Local weather
 - Automatic light / dark appearance following macOS
+- Optional launch at login (**Wokyintosh** menu → **Launch at Login**)
 - Short classic-Mac-inspired startup screen
 - Retro Macintosh-inspired interface
 - Native macOS app built with AppKit + WebKit
