@@ -56,12 +56,14 @@ echo "Compiling native Wokyintosh…"
   -framework AppKit \
   -framework WebKit \
   -framework CoreLocation \
+  -framework ApplicationServices \
   "$SRC/main.swift" \
   "$SRC/AppDelegate.swift" \
   "$SRC/NativeBridge.swift" \
   "$SRC/SystemMonitor.swift" \
   "$SRC/NowPlayingMonitor.swift" \
   "$SRC/WeatherService.swift" \
+  "$SRC/XcodeMonitor.swift" \
   -o "$MACOS/Wokyintosh"
 
 chmod +x "$MACOS/Wokyintosh"
