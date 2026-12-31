@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 
     /// Name (or part of a name) of the display to fill, as shown in
     /// System Settings › Displays. Override with:
-    ///   defaults write com.salarfarahani.wokyintosh DisplayName "My Screen"
+    ///   defaults write com.clarkesalt.wokyintosh DisplayName "My Screen"
     /// Set it to "" to always run as a normal window on the main display.
     private static let displayNameKey = "DisplayName"
     private static let defaultDisplayName = "Wokyis"

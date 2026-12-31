@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.salarfarahani.wokyintosh</string>
+	<string>com.clarkesalt.wokyintosh</string>
 	<key>CFBundleName</key>
 	<string>Wokyintosh</string>
 	<key>CFBundlePackageType</key>
