@@ -7,13 +7,14 @@ struct SystemSnapshot: Codable {
     let ram: Double
     let ssdFreeGB: Double
     let diskUsedPct: Double
-    let netRate: String
+    /// Combined in+out throughput across non-loopback interfaces, in bytes/second.
+    let netBytesPerSec: Double
 
     enum CodingKeys: String, CodingKey {
         case cpu, ram
         case ssdFreeGB = "ssd_free_gb"
         case diskUsedPct = "disk_used_pct"
-        case netRate = "net_rate"
+        case netBytesPerSec = "net_bytes_per_sec"
     }
 }
 
@@ -29,7 +30,7 @@ final class SystemMonitor {
             ram: memoryUsage(),
             ssdFreeGB: disk.freeGB,
             diskUsedPct: disk.usedPct,
-            netRate: networkRate()
+            netBytesPerSec: networkRate()
         )
     }
 
@@ -140,7 +141,7 @@ final class SystemMonitor {
         return total
     }
 
-    private func networkRate() -> String {
+    private func networkRate() -> Double {
         let now = Date().timeIntervalSince1970
         let bytes = networkBytes()
 
@@ -151,16 +152,11 @@ final class SystemMonitor {
 
         guard let previousBytes = previousNetworkBytes,
               let previousTime = previousNetworkTime else {
-            return "0 KB/s"
+            return 0
         }
 
         let delta = bytes >= previousBytes ? bytes - previousBytes : 0
         let elapsed = max(0.25, now - previousTime)
-        let rate = Double(delta) / elapsed
-
-        if rate >= 1_048_576 {
-            return String(format: "%.1f MB/s", rate / 1_048_576)
-        }
-        return String(format: "%.0f KB/s", rate / 1024)
+        return Double(delta) / elapsed
     }
 }

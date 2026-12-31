@@ -50,6 +50,10 @@ function setArtwork(url){
   img.src=url;
 }
 function meter(id,v){$(id).style.width=`${Math.max(0,Math.min(100,Number(v)||0))}%`}
+// Network throughput spans orders of magnitude, so the meter is logarithmic:
+// <=1 KB/s is empty, 100 MB/s (10^5 KB/s) is full, each decade adds 20%.
+function fmtRate(bps){const kb=bps/1024;return kb>=1024?`${(kb/1024).toFixed(1)} MB/s`:`${Math.round(kb)} KB/s`}
+function netPct(bps){const kb=Math.max(1,bps/1024);return Math.log10(kb)/5*100}
 function fmt(s){s=Math.max(0,Math.floor(Number(s)||0));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
 
 window.WokyintoshNative={
@@ -58,9 +62,9 @@ window.WokyintoshNative={
     $('ram').textContent=`${Math.round(d.ram||0)}%`;
     const f=Number(d.ssd_free_gb||0);
     $('ssd').textContent=f>=1024?`${(f/1024).toFixed(1)} TB`:`${Math.round(f)} GB`;
-    $('net').textContent=d.net_rate||'0 KB/s';
-    meter('cpu-bar',d.cpu);meter('ram-bar',d.ram);meter('ssd-bar',d.disk_used_pct);
-    const m=String(d.net_rate||'').match(/([\d.]+)/);let n=m?Number(m[1]):0;if(String(d.net_rate).includes('MB'))n*=18;meter('net-bar',Math.min(100,n));
+    const bps=Number(d.net_bytes_per_sec)||0;
+    $('net').textContent=fmtRate(bps);
+    meter('cpu-bar',d.cpu);meter('ram-bar',d.ram);meter('ssd-bar',d.disk_used_pct);meter('net-bar',netPct(bps));
   },
   updateNowPlaying(d){
     if(!d.playing){
