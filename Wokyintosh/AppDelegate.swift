@@ -56,6 +56,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             NSApp.activate(ignoringOtherApps: true)
         }
 
+        // Re-place when displays are connected, disconnected or rearranged.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screensDidChange),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+
         guard
             let resourcesURL = Bundle.main.resourceURL,
             let indexURL = Bundle.main.url(
@@ -125,6 +133,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             width: width,
             height: height
         )
+    }
+
+    @objc private func screensDidChange(_ notification: Notification) {
+        placeWindow()
     }
 
     // MARK: - WKNavigationDelegate
