@@ -105,6 +105,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper
 .controls svg{display:block;width:1.3em;height:.8em;fill:currentColor}
 #play-state .icon-pause,#play-state.playing .icon-play{display:none}
 #play-state.playing .icon-pause{display:block}
+.music-card.hidden{display:none}
+.xcode-status{display:flex;align-items:center;justify-content:center}
+.xcode-status svg{display:none;width:68%;height:68%;fill:var(--ink)}
+.xcode-status[data-state="building"] .icon-building,
+.xcode-status[data-state="ok"] .icon-ok,
+.xcode-status[data-state="failed"] .icon-failed{display:block}
+.xcode-progress{display:flex;align-items:center;gap:1.15vw;align-self:start;font-size:min(2.45vh,1.38vw)}
+.xcode-progress .progress-shell{flex:1}
+.xcode-progress #xcode-percent,.xcode-progress #xcode-elapsed{margin-top:1.45vh}
+.xcode-progress.idle{visibility:hidden}
 .music-meta{
   gap:1.15vw;
   font-size:min(1.72vh,.96vw);

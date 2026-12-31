@@ -56,7 +56,43 @@ function fmtRate(bps){const kb=bps/1024;return kb>=1024?`${(kb/1024).toFixed(1)}
 function netPct(bps){const kb=Math.max(1,bps/1024);return Math.log10(kb)/5*100}
 function fmt(s){s=Math.max(0,Math.floor(Number(s)||0));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
 
+function ago(t){
+  const s=Math.max(0,Date.now()/1000-t);
+  if(s<60)return 'now';
+  if(s<3600)return `${Math.floor(s/60)}m ago`;
+  if(s<86400)return `${Math.floor(s/3600)}h ago`;
+  return `${Math.floor(s/86400)}d ago`;
+}
+function plural(n,word){return `${n} ${word}${n===1?'':'s'}`}
+function resultLine(label,r){
+  if(!r)return `${label} —`;
+  const failed=r.status==='E';
+  const counts=r.test_failures?plural(r.test_failures,'failure')
+    :r.errors?plural(r.errors,'error')
+    :r.warnings?plural(r.warnings,'warning'):'';
+  return `${label} ${failed?'✕':'✓'}${counts?' '+counts:''} · ${ago(r.finished)}`;
+}
+
 window.WokyintoshNative={
+  updateXcode(d){
+    $('music-card').classList.toggle('hidden',d.running);
+    $('xcode-card').classList.toggle('hidden',!d.running);
+    if(!d.running)return;
+    $('xcode-heading').textContent=[d.project,d.scheme,d.device].filter(Boolean).join(' · ')||'Xcode';
+    const latest=[d.build,d.test].filter(Boolean).sort((a,b)=>b.finished-a.finished)[0];
+    const failed=!d.busy&&latest&&latest.status==='E';
+    $('xcode-status').dataset.state=d.busy||!latest?'building':failed?'failed':'ok';
+    $('xcode-activity').textContent=!d.permission?'Allow Wokyintosh in Accessibility settings'
+      :!d.visible?'Live activity unavailable':d.activity||'Ready';
+    $('xcode-error').textContent=d.busy?'':d.error||'';
+    $('xcode-progress').classList.toggle('idle',!d.busy);
+    const pct=d.total>0?Math.min(100,d.done/d.total*100):0;
+    meter('xcode-bar',pct);
+    $('xcode-percent').textContent=d.total>0?`${Math.floor(pct)}%`:'';
+    $('xcode-elapsed').textContent=d.busy?fmt(d.elapsed):'';
+    $('xcode-build').textContent=resultLine('BUILD',d.build);
+    $('xcode-test').textContent=resultLine('TEST',d.test);
+  },
   updateSystem(d){
     $('cpu').textContent=`${Math.round(d.cpu||0)}%`;
     $('ram').textContent=`${Math.round(d.ram||0)}%`;

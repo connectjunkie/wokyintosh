@@ -5,10 +5,12 @@ final class NativeBridge {
     private weak var webView: WKWebView?
     private let systemMonitor = SystemMonitor()
     private let nowPlaying = NowPlayingMonitor()
+    private let xcode = XcodeMonitor()
     private let weather = WeatherService()
 
     private var systemTimer: Timer?
     private var musicTimer: Timer?
+    private var xcodeTimer: Timer?
     private var weatherTimer: Timer?
 
     /// While weather is offline (e.g. launched at login before Wi-Fi is up),
@@ -27,17 +29,20 @@ final class NativeBridge {
 
     func start() {
         pushSystem()
+        pushXcode()
         pushNowPlaying()
         pushWeather()
 
         systemTimer = repeating(every: 2.2) { [weak self] in self?.pushSystem() }
         musicTimer = repeating(every: 1.8) { [weak self] in self?.pushNowPlaying() }
+        xcodeTimer = repeating(every: 1) { [weak self] in self?.pushXcode() }
         weatherTimer = repeating(every: 600) { [weak self] in self?.pushWeather() }
     }
 
     func stop() {
         systemTimer?.invalidate()
         musicTimer?.invalidate()
+        xcodeTimer?.invalidate()
         weatherTimer?.invalidate()
         weatherRetry?.cancel()
     }
@@ -53,6 +58,12 @@ final class NativeBridge {
     private func pushSystem() {
         let data = systemMonitor.snapshot()
         send(function: "window.WokyintoshNative.updateSystem", payload: data)
+    }
+
+    private func pushXcode() {
+        xcode.snapshot { [weak self] data in
+            self?.send(function: "window.WokyintoshNative.updateXcode", payload: data)
+        }
     }
 
     private func pushNowPlaying() {

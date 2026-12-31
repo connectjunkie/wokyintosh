@@ -37,7 +37,7 @@
 
   <div class="separator"></div>
 
-  <section class="music-card classic-box">
+  <section id="music-card" class="music-card classic-box">
     <div class="album-frame">
       <img id="artwork" class="artwork hidden" alt="">
       <div id="fallback-art" class="fallback-art">
@@ -56,6 +56,27 @@
       <div class="music-bottom">
         <div class="controls"><span><svg viewBox="0 0 26 16" aria-label="Previous"><path d="M13 0v16L0 8zM26 0v16L13 8z"/></svg></span><span id="play-state"><svg class="icon-play" viewBox="0 0 26 16" aria-label="Play"><path d="M6 0l14 8-14 8z"/></svg><svg class="icon-pause" viewBox="0 0 26 16" aria-label="Pause"><path d="M6 0h5v16H6zM15 0h5v16h-5z"/></svg></span><span><svg viewBox="0 0 26 16" aria-label="Next"><path d="M0 0l13 8-13 8zM13 0l13 8-13 8z"/></svg></span></div>
         <div class="music-meta"><span id="source">—</span><span id="elapsed">00:00 / 00:00</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="xcode-card" class="music-card xcode-card classic-box hidden">
+    <div id="xcode-status" class="album-frame xcode-status">
+      <svg class="icon-building" viewBox="0 0 100 100" aria-label="Building"><path d="M18 30l18-18h26l12 12v8L62 26H52l-4 4 8 8-12 12-8-8-6 6zM47 45l11-7 30 42-12 9z"/></svg>
+      <svg class="icon-ok" viewBox="0 0 100 100" aria-label="Succeeded"><path d="M12 52l13-13 17 17 33-35 13 13-46 48z"/></svg>
+      <svg class="icon-failed" viewBox="0 0 100 100" aria-label="Failed"><path d="M16 29l13-13 21 21 21-21 13 13-21 21 21 21-13 13-21-21-21 21-13-13 21-21z"/></svg>
+    </div>
+
+    <div class="music-info">
+      <div id="xcode-heading" class="eyebrow">Xcode</div>
+      <div id="xcode-activity" class="track">—</div>
+      <div id="xcode-error" class="artist"></div>
+      <div id="xcode-progress" class="xcode-progress">
+        <div class="progress-shell"><div id="xcode-bar" class="progress-fill"></div></div>
+        <span id="xcode-percent"></span><span id="xcode-elapsed"></span>
+      </div>
+      <div class="music-bottom music-meta">
+        <span id="xcode-build"></span><span id="xcode-test"></span>
       </div>
     </div>
   </section>
