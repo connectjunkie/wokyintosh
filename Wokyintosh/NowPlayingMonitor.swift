@@ -72,47 +72,43 @@ final class NowPlayingMonitor {
         !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
     }
 
-    private func runAppleScript(_ source: String) -> String? {
+    /// Runs a script. Returns nil on any error.
+    private func runAppleScript(_ source: String) -> NSAppleEventDescriptor? {
         var error: NSDictionary?
         guard let script = NSAppleScript(source: source) else { return nil }
         let result = script.executeAndReturnError(&error)
         if error != nil { return nil }
-        return result.stringValue
+        return result
     }
 
+    /// Scripts return an AppleScript list rather than a delimited string, so
+    /// numbers arrive as numbers and are never formatted with the user's
+    /// locale decimal separator (which broke parsing in e.g. "123,45" locales).
     private func spotifySnapshot() -> NowPlayingData? {
         let script = """
         tell application "Spotify"
             if player state is playing or player state is paused then
-                set t to name of current track
-                set a to artist of current track
-                set d to duration of current track / 1000
-                set p to player position
-                set s to player state as text
+                set u to ""
                 try
                     set u to artwork url of current track
-                on error
-                    set u to ""
                 end try
-                return t & "|||RD|||" & a & "|||RD|||" & d & "|||RD|||" & p & "|||RD|||" & s & "|||RD|||" & u
+                return {name of current track, artist of current track, (duration of current track) / 1000, player position, player state as text, u}
             end if
         end tell
-        return ""
+        return {}
         """
 
-        guard let result = runAppleScript(script), !result.isEmpty else { return nil }
-        let parts = result.components(separatedBy: "|||RD|||")
-        guard parts.count == 6 else { return nil }
+        guard let list = runAppleScript(script), list.numberOfItems == 6 else { return nil }
 
         return NowPlayingData(
             playing: true,
             app: "Spotify",
-            track: parts[0],
-            artist: parts[1],
-            duration: Double(parts[2]) ?? 0,
-            position: Double(parts[3]) ?? 0,
-            state: parts[4],
-            artworkURL: parts[5]
+            track: list.atIndex(1)?.stringValue ?? "",
+            artist: list.atIndex(2)?.stringValue ?? "",
+            duration: list.atIndex(3)?.doubleValue ?? 0,
+            position: list.atIndex(4)?.doubleValue ?? 0,
+            state: list.atIndex(5)?.stringValue ?? "",
+            artworkURL: list.atIndex(6)?.stringValue ?? ""
         )
     }
 
@@ -120,32 +116,25 @@ final class NowPlayingMonitor {
         let script = """
         tell application "Music"
             if player state is playing or player state is paused then
-                set t to name of current track
-                set a to artist of current track
-                set d to duration of current track
-                set p to player position
-                set s to player state as text
-                return t & "|||RD|||" & a & "|||RD|||" & d & "|||RD|||" & p & "|||RD|||" & s
+                return {name of current track, artist of current track, duration of current track, player position, player state as text}
             end if
         end tell
-        return ""
+        return {}
         """
 
-        guard let result = runAppleScript(script), !result.isEmpty else { return nil }
-        let parts = result.components(separatedBy: "|||RD|||")
-        guard parts.count == 5 else { return nil }
+        guard let list = runAppleScript(script), list.numberOfItems == 5 else { return nil }
 
-        let track = parts[0]
-        let artist = parts[1]
+        let track = list.atIndex(1)?.stringValue ?? ""
+        let artist = list.atIndex(2)?.stringValue ?? ""
 
         return NowPlayingData(
             playing: true,
             app: "Music",
             track: track,
             artist: artist,
-            duration: Double(parts[2]) ?? 0,
-            position: Double(parts[3]) ?? 0,
-            state: parts[4],
+            duration: list.atIndex(3)?.doubleValue ?? 0,
+            position: list.atIndex(4)?.doubleValue ?? 0,
+            state: list.atIndex(5)?.stringValue ?? "",
             artworkURL: artworkURL(track: track, artist: artist)
         )
     }
