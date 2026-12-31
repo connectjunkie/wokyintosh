@@ -101,6 +101,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper
   gap:2.35vw;
   font-size:min(3.5vh,1.95vw);
 }
+.controls svg{display:block;width:1.3em;height:.8em;fill:currentColor}
+#play-state .icon-pause,#play-state.playing .icon-play{display:none}
+#play-state.playing .icon-pause{display:block}
 .music-meta{
   gap:1.15vw;
   font-size:min(1.72vh,.96vw);

@@ -68,12 +68,12 @@ window.WokyintoshNative={
   },
   updateNowPlaying(d){
     if(!d.playing){
-      $('track').textContent='Nothing playing';$('artist').textContent='Music / Spotify';$('source').textContent='—';$('elapsed').textContent='00:00 / 00:00';$('progress-bar').style.width='0%';$('play-state').textContent='▶';setArtwork('');return;
+      $('track').textContent='Nothing playing';$('artist').textContent='Music / Spotify';$('source').textContent='—';$('elapsed').textContent='00:00 / 00:00';$('progress-bar').style.width='0%';$('play-state').classList.remove('playing');setArtwork('');return;
     }
     $('track').textContent=d.track||'Unknown track';$('artist').textContent=d.artist||'';$('source').textContent=d.app||'';
     $('elapsed').textContent=`${fmt(d.position)} / ${fmt(d.duration)}`;
     const p=d.duration>0?Math.max(0,Math.min(100,d.position/d.duration*100)):0;$('progress-bar').style.width=`${p}%`;
-    $('play-state').textContent=d.state==='playing'?'Ⅱ':'▶';setArtwork(d.artwork_url||'');
+    $('play-state').classList.toggle('playing',d.state==='playing');setArtwork(d.artwork_url||'');
   },
   updateWeather(d){
     if(Number(d.weather_code)===-1){$('weather-temp').textContent='--°C';$('weather-text').textContent='Offline';$('location-name').textContent=d.location||'LOCAL';$('weather-icon').innerHTML=weatherSVG('cloud');return}
