@@ -32,6 +32,7 @@ final class NowPlayingMonitor {
     private var inFlight = false
 
     // --- Accessed only on `queue` ---
+    private var scripts: [String: NSAppleScript] = [:]
     private var artworkCache: [String: String] = [:]
     private var artworkInFlight: Set<String> = []
     private var artworkFailedAt: [String: Date] = [:]
@@ -72,13 +73,19 @@ final class NowPlayingMonitor {
         !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
     }
 
-    /// Runs a script. Returns nil on any error (including the `with timeout`
-    /// limit being hit).
-    private func runAppleScript(_ source: String) -> NSAppleEventDescriptor? {
+    /// Runs a script, reusing its compiled form across polls. Returns nil on any
+    /// error (including the `with timeout` limit being hit).
+    private func runAppleScript(_ key: String, _ source: String) -> NSAppleEventDescriptor? {
+        let script = scripts[key] ?? NSAppleScript(source: source)
+        guard let script else { return nil }
+
         var error: NSDictionary?
-        guard let script = NSAppleScript(source: source) else { return nil }
         let result = script.executeAndReturnError(&error)
-        if error != nil { return nil }
+        if error != nil {
+            scripts[key] = nil // recompile next time, e.g. after the app is reinstalled
+            return nil
+        }
+        scripts[key] = script
         return result
     }
 
@@ -101,7 +108,7 @@ final class NowPlayingMonitor {
         return {}
         """
 
-        guard let list = runAppleScript(script), list.numberOfItems == 6 else { return nil }
+        guard let list = runAppleScript("spotify", script), list.numberOfItems == 6 else { return nil }
 
         return NowPlayingData(
             playing: true,
@@ -127,7 +134,7 @@ final class NowPlayingMonitor {
         return {}
         """
 
-        guard let list = runAppleScript(script), list.numberOfItems == 5 else { return nil }
+        guard let list = runAppleScript("music", script), list.numberOfItems == 5 else { return nil }
 
         let track = list.atIndex(1)?.stringValue ?? ""
         let artist = list.atIndex(2)?.stringValue ?? ""
