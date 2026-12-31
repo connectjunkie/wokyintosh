@@ -8,11 +8,11 @@
 
 A small native macOS dashboard for live system stats, weather, and Now Playing — designed to feel at home on a retro Mac-inspired setup.
 
-[**Download Wokyintosh 1.0.0**](https://github.com/SalarFarahani/Wokyintosh/releases/tag/v1.0.0)
+[**Download Wokyintosh 1.1.0**](https://github.com/connectjunkie/wokyintosh/releases/tag/v1.1.0)
 
 </div>
 
-> **This is a fork** by Justin Clarke-Salt of the original [Wokyintosh](https://github.com/SalarFarahani/Wokyintosh) by Salar Farahani. The download links point to the original release, which does not include this fork's changes; to get them, [build from source](#build-from-source).
+> **This is a fork** by Justin Clarke-Salt of the original [Wokyintosh](https://github.com/SalarFarahani/Wokyintosh) by Salar Farahani. The download links point to this fork's release, which is signed and notarized.
 
 <p align="center">
   <img src="assets/wokyintosh-dashboard-light.png" alt="Wokyintosh dashboard in light mode">
@@ -55,31 +55,20 @@ It started as a personal project for my M5 Retro Dock Station, but I decided to 
 
 ### Latest release
 
-**[Download Wokyintosh 1.0.0](https://github.com/SalarFarahani/Wokyintosh/releases/tag/v1.0.0)**
+**[Download Wokyintosh 1.1.0](https://github.com/connectjunkie/wokyintosh/releases/tag/v1.1.0)**
 
-Requires **macOS 13 Ventura or later**.
+Requires **macOS 13 Ventura or later** on a Mac with Apple silicon.
 
 ### Installation
 
-1. Download `Wokyintosh-1.0.0-macOS.zip` from the latest release.
+1. Download `Wokyintosh-1.1.0-macOS.zip` from the latest release.
 2. Extract the ZIP.
 3. Move `Wokyintosh.app` to your Applications folder.
 4. Open Wokyintosh.
 
-### Gatekeeper notice
+### Signed and notarized
 
-Wokyintosh 1.0 is currently distributed without an Apple Developer ID and is **not notarized by Apple**.
-
-Because of this, macOS may block the first launch.
-
-If that happens:
-
-1. Control-click or right-click `Wokyintosh.app`.
-2. Choose **Open**.
-3. If macOS still blocks it, go to **System Settings → Privacy & Security**.
-4. Choose **Open Anyway** for Wokyintosh.
-
-Only bypass Gatekeeper for a copy downloaded from this official repository.
+This fork's releases are signed with Justin Clarke-Salt's Apple Developer ID and **notarized by Apple**, so macOS opens them without a Gatekeeper workaround. The first time, macOS may ask you to confirm that you want to open an app downloaded from the internet.
 
 ## Permissions
 
@@ -95,7 +84,7 @@ Wokyintosh is designed to run locally on your Mac.
 
 - System statistics are read locally.
 - No Wokyintosh account is required.
-- Version 1.0 does not include analytics.
+- Wokyintosh does not include analytics.
 - Weather uses your approximate location when permission is granted.
 - Playback information is read locally through macOS automation.
 
