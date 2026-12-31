@@ -13,9 +13,19 @@ struct WeatherData: Codable {
     }
 }
 
+/// Resolves a location (CoreLocation, falling back to IP geolocation) and
+/// fetches current weather from Open-Meteo.
+///
+/// Threading: `current(completion:)` and the CLLocationManager delegate
+/// callbacks all run on the main thread, which is what guards `completion`
+/// and `locationClaimed`.
 final class WeatherService: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var completion: ((WeatherData) -> Void)?
+    /// Set once a location source (GPS or IP) has been chosen for the current
+    /// request, so a late GPS fix, the timeout and an auth change can't each
+    /// start their own lookup.
+    private var locationClaimed = false
     private var timeoutWorkItem: DispatchWorkItem?
 
     override init() {
@@ -24,8 +34,12 @@ final class WeatherService: NSObject, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
     }
 
+    /// Starts a weather lookup. Ignored if one is already in flight.
     func current(completion: @escaping (WeatherData) -> Void) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        guard self.completion == nil else { return }
         self.completion = completion
+        locationClaimed = false
 
         let status = manager.authorizationStatus
         if status == .notDetermined {
@@ -40,12 +54,22 @@ final class WeatherService: NSObject, CLLocationManagerDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 7, execute: timeout)
     }
 
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    /// Returns true exactly once per request: for whichever location source
+    /// gets there first.
+    private func claimLocation() -> Bool {
+        guard completion != nil, !locationClaimed else { return false }
+        locationClaimed = true
         timeoutWorkItem?.cancel()
+        timeoutWorkItem = nil
+        return true
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else {
             fallbackToIP()
             return
         }
+        guard claimLocation() else { return }
 
         let geocoder = CLGeocoder()
         geocoder.reverseGeocodeLocation(location) { [weak self] placemarks, _ in
@@ -62,17 +86,20 @@ final class WeatherService: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        timeoutWorkItem?.cancel()
         fallbackToIP()
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        // Also fires once at startup, before any request; claimLocation()
+        // ignores that case because no completion is pending.
         if manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted {
             fallbackToIP()
         }
     }
 
     private func fallbackToIP() {
+        guard claimLocation() else { return }
+
         guard let url = URL(string: "https://ipwho.is/") else {
             finishOffline()
             return
@@ -137,8 +164,10 @@ final class WeatherService: NSObject, CLLocationManagerDelegate {
 
     private func finish(_ data: WeatherData) {
         DispatchQueue.main.async { [weak self] in
-            self?.completion?(data)
-            self?.completion = nil
+            guard let self, let completion = self.completion else { return }
+            self.completion = nil
+            self.locationClaimed = false
+            completion(data)
         }
     }
 }
