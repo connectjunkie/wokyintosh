@@ -40,6 +40,7 @@ It started as a personal project for my M5 Retro Dock Station, but I decided to 
 - Network activity
 - Apple Music Now Playing
 - Spotify Now Playing
+- Xcode development view: live activity, build progress, last build and test results
 - Album artwork
 - Local weather
 - Automatic light / dark appearance following macOS
@@ -83,6 +84,7 @@ Wokyintosh may request:
 
 - **Location** — used to display local weather.
 - **Automation access** — used to read Now Playing information from Apple Music or Spotify.
+- **Accessibility access** (only if you use Xcode) — used to read the activity, scheme and run destination from the Xcode toolbar. While Xcode is open its view replaces Now Playing. Build and test results are read from Xcode's DerivedData folder.
 
 ## Privacy
 
