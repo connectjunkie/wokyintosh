@@ -53,8 +53,7 @@ final class NativeBridge {
     }
 
     private func pushNowPlaying() {
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            let data = self?.nowPlaying.snapshot() ?? NowPlayingData.empty
+        nowPlaying.snapshot { [weak self] data in
             self?.send(function: "window.WokyintoshNative.updateNowPlaying", payload: data)
         }
     }

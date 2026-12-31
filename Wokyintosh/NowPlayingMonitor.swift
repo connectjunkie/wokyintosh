@@ -22,10 +22,35 @@ struct NowPlayingData: Codable {
     )
 }
 
+/// Reads the current track from Spotify or Music via AppleScript.
+///
+/// Threading: all AppleScript execution and all mutable state below `queue`
+/// live on one serial queue, so polls never overlap and the caches are never
+/// touched concurrently. `inFlight` is main-thread only.
 final class NowPlayingMonitor {
+    private let queue = DispatchQueue(label: "wokyintosh.nowplaying", qos: .utility)
+    private var inFlight = false
+
+    // --- Accessed only on `queue` ---
     private var artworkCache: [String: String] = [:]
 
-    func snapshot() -> NowPlayingData {
+    /// Delivers a snapshot on the main thread. If the previous poll has not
+    /// finished yet (e.g. a player app is slow to answer), this call is skipped.
+    func snapshot(completion: @escaping (NowPlayingData) -> Void) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        guard !inFlight else { return }
+        inFlight = true
+
+        queue.async { [weak self] in
+            let data = self?.readSnapshot() ?? .empty
+            DispatchQueue.main.async {
+                self?.inFlight = false
+                completion(data)
+            }
+        }
+    }
+
+    private func readSnapshot() -> NowPlayingData {
         if isRunning(bundleID: "com.spotify.client"),
            let spotify = spotifySnapshot() {
             return spotify
