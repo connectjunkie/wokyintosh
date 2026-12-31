@@ -72,7 +72,8 @@ final class NowPlayingMonitor {
         !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
     }
 
-    /// Runs a script. Returns nil on any error.
+    /// Runs a script. Returns nil on any error (including the `with timeout`
+    /// limit being hit).
     private func runAppleScript(_ source: String) -> NSAppleEventDescriptor? {
         var error: NSDictionary?
         guard let script = NSAppleScript(source: source) else { return nil }
@@ -86,15 +87,17 @@ final class NowPlayingMonitor {
     /// locale decimal separator (which broke parsing in e.g. "123,45" locales).
     private func spotifySnapshot() -> NowPlayingData? {
         let script = """
-        tell application "Spotify"
-            if player state is playing or player state is paused then
-                set u to ""
-                try
-                    set u to artwork url of current track
-                end try
-                return {name of current track, artist of current track, (duration of current track) / 1000, player position, player state as text, u}
-            end if
-        end tell
+        with timeout of 3 seconds
+            tell application "Spotify"
+                if player state is playing or player state is paused then
+                    set u to ""
+                    try
+                        set u to artwork url of current track
+                    end try
+                    return {name of current track, artist of current track, (duration of current track) / 1000, player position, player state as text, u}
+                end if
+            end tell
+        end timeout
         return {}
         """
 
@@ -114,11 +117,13 @@ final class NowPlayingMonitor {
 
     private func musicSnapshot() -> NowPlayingData? {
         let script = """
-        tell application "Music"
-            if player state is playing or player state is paused then
-                return {name of current track, artist of current track, duration of current track, player position, player state as text}
-            end if
-        end tell
+        with timeout of 3 seconds
+            tell application "Music"
+                if player state is playing or player state is paused then
+                    return {name of current track, artist of current track, duration of current track, player position, player state as text}
+                end if
+            end tell
+        end timeout
         return {}
         """
 
