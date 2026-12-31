@@ -12,6 +12,8 @@ A small native macOS dashboard for live system stats, weather, and Now Playing â
 
 </div>
 
+> **This is a fork** by Justin Clarke-Salt of the original [Wokyintosh](https://github.com/SalarFarahani/Wokyintosh) by Salar Farahani. The download links point to the original release, which does not include this fork's changes; to get them, [build from source](#build-from-source).
+
 <p align="center">
   <img src="assets/wokyintosh-dashboard-light.png" alt="Wokyintosh dashboard in light mode">
   <br>
@@ -137,12 +139,14 @@ Bug reports, feature requests, and suggestions are welcome.
 
 ## License
 
-Wokyintosh is released under the [MIT License](LICENSE).
+Wokyintosh is released under the [MIT License](LICENSE). The changes in this fork, by Justin Clarke-Salt, are released under the same license.
 
 ---
 
 <div align="center">
 
 Made for macOS by **Salar Farahani**
+
+Fork maintained by **Justin Clarke-Salt**
 
 </div>
