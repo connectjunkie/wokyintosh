@@ -73,6 +73,7 @@ cp "$SRC/Resources/AppIcon.icns" "$RESOURCES/AppIcon.icns"
 cp "$SRC/Resources/index.html" "$RESOURCES/Resources/index.html"
 cp "$SRC/Resources/style.css" "$RESOURCES/Resources/style.css"
 cp "$SRC/Resources/app.js" "$RESOURCES/Resources/app.js"
+cp "$SRC/Resources/ChicagoFLF.ttf" "$RESOURCES/Resources/ChicagoFLF.ttf"
 
 # Remove Finder metadata/resource forks before signing.
 # These can be added when files are copied/extracted in Finder and cause

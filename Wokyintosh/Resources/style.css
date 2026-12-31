@@ -1,8 +1,9 @@
+@font-face{font-family:"WokyChicago";src:url("ChicagoFLF.ttf") format("truetype");font-display:block}
 :root{
   --ink:#0c0c0c;--paper:#f1ecd8;--paper2:#ddd7c5;--white:#fffdf3;
 }
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper2);font-family:Chicago,Geneva,Monaco,"Courier New",monospace;color:var(--ink);image-rendering:pixelated}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper2);font-family:WokyChicago,Geneva,Monaco,"Courier New",monospace;color:var(--ink);image-rendering:pixelated;font-synthesis:none}
 .dashboard{
   position:fixed;inset:0;width:100vw;height:100vh;overflow:hidden;
   background:
