@@ -12,15 +12,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper
   background-size:4px 4px;padding:5.2vh 3.2vw 3.7vh;
 }
 .classic-box{background:var(--paper);border:.32vw solid var(--ink);box-shadow:.4vw .4vw 0 var(--ink),inset .16vw .16vw 0 var(--white),inset -.16vw -.16vw 0 #a8a394}
-.top{height:28.2vh;display:grid;grid-template-columns:1fr 25.5vw;gap:2.5vw;align-items:stretch}
+.top{height:28.2vh;display:grid;grid-template-columns:1fr 27vw;gap:2.5vw;align-items:stretch}
 .time-block{display:flex;flex-direction:column;justify-content:center;padding-left:.7vw}
 .time{font-size:min(23.5vh,13vw);line-height:.76;letter-spacing:-.85vw;font-weight:700}
 .date{margin-top:3.2vh;font-size:min(4.4vh,2.45vw);font-weight:700}
-.weather-card{display:grid;grid-template-columns:9.5vw 1fr;align-items:center;padding:3vh 1.8vw}
+.weather-card{display:grid;grid-template-columns:8vw 1fr;align-items:center;padding:3vh 1.8vw}
 .weather-icon{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
 .weather-icon svg{width:72%;height:72%;display:block;overflow:visible}
 .weather-icon .wx-fill{fill:var(--ink)}.weather-icon .wx-stroke{fill:none;stroke:var(--ink);stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
-.weather-temp{font-size:min(7.2vh,4vw);line-height:1;font-weight:700}.weather-text{margin-top:1.2vh;font-size:min(3vh,1.7vw);font-weight:700}.weather-location{margin-top:1.5vh;font-size:min(2.1vh,1.2vw);letter-spacing:.16vw}
+.weather-temp{font-size:min(7.2vh,4vw);line-height:1;font-weight:700}.weather-text{white-space:nowrap;margin-top:1.2vh;font-size:min(3vh,1.7vw);font-weight:700}.weather-location{margin-top:1.5vh;font-size:min(2.1vh,1.2vw);letter-spacing:.16vw}
 .separator{height:.55vh;min-height:3px;background:var(--ink);margin:3vh 0;box-shadow:0 .25vh 0 var(--white)}
 .music-card{height:32.5vh;display:grid;grid-template-columns:14.7vw 1fr;gap:2.3vw;padding:3vh 1.7vw}
 .album-frame{position:relative;width:14.6vw;height:26vh;max-height:26vh;aspect-ratio:1;border:.32vw solid var(--ink);overflow:hidden;background:var(--white)}
