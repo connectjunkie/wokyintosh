@@ -4,7 +4,9 @@ import WebKit
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private var window: NSWindow!
     private var webView: WKWebView!
-    private var bridge: NativeBridge!
+    private var bridge: NativeBridge?
+    private var indexURL: URL?
+    private var resourcesURL: URL?
 
     /// nil until the window is first placed; tracks which mode we're in so
     /// unrelated display changes don't yank a windowed-mode window around.
@@ -76,6 +78,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             return
         }
 
+        self.indexURL = indexURL
+        self.resourcesURL = resourcesURL
+        loadPage()
+    }
+
+    private func loadPage() {
+        guard let indexURL, let resourcesURL else { return }
         webView.loadFileURL(indexURL, allowingReadAccessTo: resourcesURL)
     }
 
@@ -142,9 +151,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     // MARK: - WKNavigationDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        bridge = NativeBridge(webView: webView)
-        bridge.start()
+        if let bridge {
+            // The page was reloaded: keep the existing timers and services,
+            // just repaint the fresh page with the latest data.
+            bridge.replay()
+        } else {
+            let bridge = NativeBridge(webView: webView)
+            self.bridge = bridge
+            bridge.start()
+        }
     }
+
+    /// WebKit runs page content in a separate process that can be killed
+    /// (memory pressure, crash). Without this the dashboard goes blank forever.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        loadPage()
+    }
+
+    // MARK: - App lifecycle
 
     func applicationWillTerminate(_ notification: Notification) {
         bridge?.stop()

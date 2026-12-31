@@ -18,6 +18,9 @@ final class NativeBridge {
     private var weatherRetryDelay = NativeBridge.weatherRetryMin
     private var weatherRetry: DispatchWorkItem?
 
+    /// Last script sent per JS function, main thread only. See `replay()`.
+    private var lastScripts: [String: String] = [:]
+
     init(webView: WKWebView) {
         self.webView = webView
     }
@@ -82,8 +85,20 @@ final class NativeBridge {
 
     private func send<T: Encodable>(function: String, payload: T) {
         guard let json = encode(payload) else { return }
+        let script = "\(function)(\(json));"
         DispatchQueue.main.async { [weak self] in
-            self?.webView?.evaluateJavaScript("\(function)(\(json));", completionHandler: nil)
+            self?.lastScripts[function] = script
+            self?.webView?.evaluateJavaScript(script, completionHandler: nil)
+        }
+    }
+
+    /// Re-sends the most recent payload of every kind. Called when the page
+    /// has been reloaded (e.g. after WebKit's content process crashed) so it
+    /// doesn't sit on placeholders until the next poll.
+    func replay() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        for script in lastScripts.values {
+            webView?.evaluateJavaScript(script, completionHandler: nil)
         }
     }
 
