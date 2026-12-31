@@ -20,25 +20,23 @@ final class NativeBridge {
         pushNowPlaying()
         pushWeather()
 
-        systemTimer = Timer.scheduledTimer(withTimeInterval: 2.2, repeats: true) { [weak self] _ in
-            self?.pushSystem()
-        }
-        musicTimer = Timer.scheduledTimer(withTimeInterval: 1.8, repeats: true) { [weak self] _ in
-            self?.pushNowPlaying()
-        }
-        weatherTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
-            self?.pushWeather()
-        }
-
-        RunLoop.main.add(systemTimer!, forMode: .common)
-        RunLoop.main.add(musicTimer!, forMode: .common)
-        RunLoop.main.add(weatherTimer!, forMode: .common)
+        systemTimer = repeating(every: 2.2) { [weak self] in self?.pushSystem() }
+        musicTimer = repeating(every: 1.8) { [weak self] in self?.pushNowPlaying() }
+        weatherTimer = repeating(every: 600) { [weak self] in self?.pushWeather() }
     }
 
     func stop() {
         systemTimer?.invalidate()
         musicTimer?.invalidate()
         weatherTimer?.invalidate()
+    }
+
+    /// A timer on the main run loop in `.common` mode, so it keeps firing
+    /// during window drags and other event-tracking loops.
+    private func repeating(every interval: TimeInterval, _ action: @escaping () -> Void) -> Timer {
+        let timer = Timer(timeInterval: interval, repeats: true) { _ in action() }
+        RunLoop.main.add(timer, forMode: .common)
+        return timer
     }
 
     private func pushSystem() {
