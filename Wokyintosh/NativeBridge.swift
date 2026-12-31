@@ -67,6 +67,8 @@ final class NativeBridge {
     }
 
     private func pushNowPlaying() {
+        // The Xcode card replaces the music card, so don't poll the players.
+        guard !XcodeMonitor.isXcodeRunning else { return }
         nowPlaying.snapshot { [weak self] data in
             self?.send(function: "window.WokyintoshNative.updateNowPlaying", payload: data)
         }
