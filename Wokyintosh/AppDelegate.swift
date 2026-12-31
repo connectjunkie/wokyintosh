@@ -6,6 +6,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private var webView: WKWebView!
     private var bridge: NativeBridge!
 
+    /// nil until the window is first placed; tracks which mode we're in so
+    /// unrelated display changes don't yank a windowed-mode window around.
+    private var isDashboardMode: Bool?
+
+    /// Name (or part of a name) of the display to fill, as shown in
+    /// System Settings › Displays. Override with:
+    ///   defaults write com.salarfarahani.wokyintosh DisplayName "My Screen"
+    /// Set it to "" to always run as a normal window on the main display.
+    private static let displayNameKey = "DisplayName"
+    private static let defaultDisplayName = "Wokyis"
+    private static let dashboardSize = CGSize(width: 1280, height: 720)
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMainMenu()
 
@@ -16,29 +28,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         webView.navigationDelegate = self
         webView.autoresizingMask = [.width, .height]
 
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else {
+        guard !NSScreen.screens.isEmpty else {
             showFatal("No display is available.")
             return
         }
 
-        let visible = screen.visibleFrame
-        let width = min(1180.0, visible.width * 0.88)
-        let height = min(664.0, visible.height * 0.84)
-        let frame = NSRect(
-            x: visible.midX - width / 2,
-            y: visible.midY - height / 2,
-            width: width,
-            height: height
-        )
-
         window = NSWindow(
-            contentRect: frame,
+            contentRect: .zero,
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
-            defer: false,
-            screen: screen
+            defer: false
         )
-
         window.title = "Wokyintosh"
         window.isReleasedWhenClosed = false
         window.backgroundColor = NSColor(
@@ -48,13 +48,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             alpha: 1.0
         )
         window.contentView = webView
-        window.level = .normal
-        window.collectionBehavior = [.moveToActiveSpace]
 
-        NSApp.activate(ignoringOtherApps: true)
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
+        placeWindow()
+        if isDashboardMode != true {
+            // Only grab focus when we're a normal window; on the dock screen
+            // the dashboard shouldn't steal focus from whatever you're doing.
+            NSApp.activate(ignoringOtherApps: true)
+        }
 
         guard
             let resourcesURL = Bundle.main.resourceURL,
@@ -70,6 +70,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
         webView.loadFileURL(indexURL, allowingReadAccessTo: resourcesURL)
     }
+
+    // MARK: - Window placement
+
+    /// The display the dashboard should fill, or nil for windowed mode:
+    /// first a display whose name matches `DisplayName` (default "Wokyis"),
+    /// otherwise any secondary display that is exactly 1280×720.
+    private func dashboardScreen() -> NSScreen? {
+        let preferred = UserDefaults.standard.string(forKey: Self.displayNameKey)
+            ?? Self.defaultDisplayName
+        guard !preferred.isEmpty else { return nil }
+
+        let screens = NSScreen.screens
+        if let named = screens.first(where: {
+            $0.localizedName.localizedCaseInsensitiveContains(preferred)
+        }) {
+            return named
+        }
+        // screens[0] is the primary (menu bar) display; never take it over.
+        return screens.dropFirst().first { $0.frame.size == Self.dashboardSize }
+    }
+
+    private func placeWindow() {
+        if let screen = dashboardScreen() {
+            window.styleMask = [.borderless]
+            window.setFrame(screen.frame, display: true)
+            // Sit above that display's menu bar so the dashboard is truly
+            // edge to edge. This only affects the dashboard display.
+            window.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1)
+            window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+            window.hasShadow = false
+            isDashboardMode = true
+        } else {
+            let wasWindowed = isDashboardMode == false
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.level = .normal
+            window.collectionBehavior = [.moveToActiveSpace]
+            window.hasShadow = true
+            if !wasWindowed {
+                window.setFrame(defaultWindowedFrame(), display: true)
+            }
+            isDashboardMode = false
+        }
+        window.orderFrontRegardless()
+    }
+
+    private func defaultWindowedFrame() -> NSRect {
+        let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? .zero
+        let width = min(1180.0, visible.width * 0.88)
+        let height = min(664.0, visible.height * 0.84)
+        return NSRect(
+            x: visible.midX - width / 2,
+            y: visible.midY - height / 2,
+            width: width,
+            height: height
+        )
+    }
+
+    // MARK: - WKNavigationDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         bridge = NativeBridge(webView: webView)
