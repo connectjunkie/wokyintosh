@@ -93,9 +93,14 @@ echo "Cleaning macOS metadata…"
 IDENTITY="${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
   | sed -n 's/.*"\(Apple Development:[^"]*\)".*/\1/p' | sed -n 1p)}"
 IDENTITY="${IDENTITY:--}"
+# Notarization requires the hardened runtime and a secure timestamp. Use the
+# hardened runtime for development builds too, so they behave like releases.
+SIGN_OPTIONS=()
+[ "$IDENTITY" != "-" ] && SIGN_OPTIONS+=(--options runtime)
+[[ "$IDENTITY" == "Developer ID Application:"* ]] && SIGN_OPTIONS+=(--timestamp)
 if command -v codesign >/dev/null 2>&1; then
   echo "Signing Wokyintosh…"
-  codesign --force --deep --sign "$IDENTITY" \
+  codesign --force --deep --sign "$IDENTITY" "${SIGN_OPTIONS[@]}" \
     --entitlements "$SRC/Wokyintosh.entitlements" \
     "$APP"
 fi

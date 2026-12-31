@@ -6,13 +6,32 @@ ROOT="$PWD"
 BUILD_SCRIPT="$ROOT/Build Wokyintosh.command"
 APP="$ROOT/build/Wokyintosh.app"
 DIST="$ROOT/dist"
-OUT="$DIST/Wokyintosh-1.0.0-macOS.zip"
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Wokyintosh/Info.plist")"
+OUT="$DIST/Wokyintosh-$VERSION-macOS.zip"
+
+# Sign and notarize when a Developer ID certificate is available; otherwise
+# sign ad-hoc. Save the notarization credentials once with:
+#   xcrun notarytool store-credentials wokyintosh-notary
+NOTARY_PROFILE="${NOTARY_PROFILE:-wokyintosh-notary}"
+IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
+  | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | sed -n 1p)"
+IDENTITY="${IDENTITY:--}"
+
+fail() {
+  echo ""
+  echo "ERROR: $1"
+  echo "No release ZIP was produced."
+  echo ""
+  echo "Press Return to close this window."
+  read
+  exit 1
+}
 
 # Create dist immediately so its presence does not depend on the build.
 mkdir -p "$DIST"
 
 echo ""
-echo "Wokyintosh 1.0 — GitHub Release Packager"
+echo "Wokyintosh $VERSION — GitHub Release Packager"
 echo "========================================="
 echo ""
 echo "Project:"
@@ -29,8 +48,7 @@ fi
 echo "Step 1/2 — Building Wokyintosh…"
 echo ""
 
-# Releases stay ad-hoc signed, without a personal certificate.
-CODESIGN_IDENTITY=- "$BUILD_SCRIPT"
+CODESIGN_IDENTITY="$IDENTITY" "$BUILD_SCRIPT"
 BUILD_STATUS=$?
 
 if [ $BUILD_STATUS -ne 0 ]; then
@@ -59,6 +77,19 @@ echo ""
 
 rm -f "$OUT"
 
+if [ "$IDENTITY" != "-" ]; then
+  echo "Notarizing with Apple (usually a few minutes)…"
+  UPLOAD="$(mktemp -d)/Wokyintosh.zip"
+  /usr/bin/ditto -c -k --keepParent "$APP" "$UPLOAD" || fail "Could not prepare the app for notarization."
+  # notarytool can exit 0 for a rejected app, so check the reported status.
+  RESULT="$(xcrun notarytool submit "$UPLOAD" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1)"
+  echo "$RESULT"
+  rm -rf "${UPLOAD:h}"
+  echo "$RESULT" | grep -q "status: Accepted" || fail "Apple did not notarize the app."
+  xcrun stapler staple "$APP" || fail "Could not attach the notarization ticket."
+  /usr/sbin/spctl --assess --type execute --verbose "$APP" || fail "Gatekeeper does not accept the app."
+fi
+
 if ! /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT"; then
   echo ""
   echo "ERROR: Could not create the release ZIP."
@@ -86,7 +117,12 @@ echo "$OUT"
 echo ""
 echo "This is the file to upload to GitHub Releases."
 echo ""
-echo "Note: this build is ad-hoc signed and is NOT Apple-notarized."
+if [ "$IDENTITY" = "-" ]; then
+  echo "Note: this build is ad-hoc signed and is NOT Apple-notarized."
+else
+  echo "Signed by: $IDENTITY"
+  echo "Notarized by Apple."
+fi
 echo ""
 
 open "$DIST"
