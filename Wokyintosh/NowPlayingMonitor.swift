@@ -33,6 +33,10 @@ final class NowPlayingMonitor {
 
     // --- Accessed only on `queue` ---
     private var artworkCache: [String: String] = [:]
+    private var artworkInFlight: Set<String> = []
+    private var artworkFailedAt: [String: Date] = [:]
+    private static let artworkRetryInterval: TimeInterval = 30
+    private static let artworkCacheLimit = 200
 
     /// Delivers a snapshot on the main thread. If the previous poll has not
     /// finished yet (e.g. a player app is slow to answer), this call is skipped.
@@ -146,12 +150,16 @@ final class NowPlayingMonitor {
         )
     }
 
+    /// Non-blocking artwork lookup. On a cache miss this starts a background
+    /// request and returns "" immediately; the next poll picks up the result.
+    /// Network failures are retried after a short back-off instead of being
+    /// cached forever; a successful search with no match is cached as "".
     private func artworkURL(track: String, artist: String) -> String {
         let key = "\(artist.lowercased())|\(track.lowercased())"
         if let cached = artworkCache[key] { return cached }
-
-        let semaphore = DispatchSemaphore(value: 0)
-        var resultURL = ""
+        if artworkInFlight.contains(key) { return "" }
+        if let failed = artworkFailedAt[key],
+           Date().timeIntervalSince(failed) < Self.artworkRetryInterval { return "" }
 
         var components = URLComponents(string: "https://itunes.apple.com/search")!
         components.queryItems = [
@@ -159,25 +167,38 @@ final class NowPlayingMonitor {
             URLQueryItem(name: "entity", value: "song"),
             URLQueryItem(name: "limit", value: "1")
         ]
-
         guard let url = components.url else { return "" }
 
-        URLSession.shared.dataTask(with: url) { data, _, _ in
-            defer { semaphore.signal() }
-            guard
-                let data,
-                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                let results = json["results"] as? [[String: Any]],
-                let first = results.first,
-                var art = first["artworkUrl100"] as? String
-            else { return }
+        artworkInFlight.insert(key)
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
 
-            art = art.replacingOccurrences(of: "100x100bb", with: "600x600bb")
-            resultURL = art
+        URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
+            // nil = request failed (retry later); "" = no match (cache it).
+            var found: String?
+            if error == nil,
+               let data,
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let results = json["results"] as? [[String: Any]] {
+                found = (results.first?["artworkUrl100"] as? String)?
+                    .replacingOccurrences(of: "100x100bb", with: "600x600bb") ?? ""
+            }
+
+            self?.queue.async {
+                guard let self else { return }
+                self.artworkInFlight.remove(key)
+                if let found {
+                    if self.artworkCache.count >= Self.artworkCacheLimit {
+                        self.artworkCache.removeAll()
+                    }
+                    self.artworkCache[key] = found
+                    self.artworkFailedAt[key] = nil
+                } else {
+                    self.artworkFailedAt[key] = Date()
+                }
+            }
         }.resume()
 
-        _ = semaphore.wait(timeout: .now() + 2.5)
-        artworkCache[key] = resultURL
-        return resultURL
+        return ""
     }
 }
