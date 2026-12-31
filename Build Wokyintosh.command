@@ -11,7 +11,7 @@ MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
 
 echo ""
-echo "Wokyintosh 1.0 — Native macOS build"
+echo "Wokyintosh 1.1.0 — Native macOS build"
 echo "=================================="
 echo ""
 
