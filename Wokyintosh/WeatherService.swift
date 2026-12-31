@@ -41,9 +41,14 @@ final class WeatherService: NSObject, CLLocationManagerDelegate {
         self.completion = completion
         locationClaimed = false
 
-        let status = manager.authorizationStatus
-        if status == .notDetermined {
+        switch manager.authorizationStatus {
+        case .denied, .restricted:
+            fallbackToIP()
+            return
+        case .notDetermined:
             manager.requestWhenInUseAuthorization()
+        default:
+            break
         }
         manager.requestLocation()
 
