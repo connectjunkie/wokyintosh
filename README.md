@@ -123,7 +123,7 @@ Some ideas for future versions:
 
 Found a bug or have an idea?
 
-Use [GitHub Issues](https://github.com/SalarFarahani/Wokyintosh/issues).
+Use [GitHub Issues](https://github.com/connectjunkie/wokyintosh/issues).
 
 Bug reports, feature requests, and suggestions are welcome.
 
