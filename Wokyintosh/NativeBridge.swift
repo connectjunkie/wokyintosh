@@ -11,6 +11,13 @@ final class NativeBridge {
     private var musicTimer: Timer?
     private var weatherTimer: Timer?
 
+    /// While weather is offline (e.g. launched at login before Wi-Fi is up),
+    /// retry sooner than the regular 10-minute refresh, backing off 30s → 10min.
+    private static let weatherRetryMin: TimeInterval = 30
+    private static let weatherRetryMax: TimeInterval = 600
+    private var weatherRetryDelay = NativeBridge.weatherRetryMin
+    private var weatherRetry: DispatchWorkItem?
+
     init(webView: WKWebView) {
         self.webView = webView
     }
@@ -29,6 +36,7 @@ final class NativeBridge {
         systemTimer?.invalidate()
         musicTimer?.invalidate()
         weatherTimer?.invalidate()
+        weatherRetry?.cancel()
     }
 
     /// A timer on the main run loop in `.common` mode, so it keeps firing
@@ -53,8 +61,24 @@ final class NativeBridge {
 
     private func pushWeather() {
         weather.current { [weak self] data in
-            self?.send(function: "window.WokyintoshNative.updateWeather", payload: data)
+            guard let self else { return }
+            self.send(function: "window.WokyintoshNative.updateWeather", payload: data)
+            self.scheduleWeatherRetry(offline: data.weatherCode == -1)
         }
+    }
+
+    private func scheduleWeatherRetry(offline: Bool) {
+        weatherRetry?.cancel()
+        weatherRetry = nil
+        guard offline else {
+            weatherRetryDelay = Self.weatherRetryMin
+            return
+        }
+
+        let retry = DispatchWorkItem { [weak self] in self?.pushWeather() }
+        weatherRetry = retry
+        DispatchQueue.main.asyncAfter(deadline: .now() + weatherRetryDelay, execute: retry)
+        weatherRetryDelay = min(weatherRetryDelay * 2, Self.weatherRetryMax)
     }
 
     private func send<T: Encodable>(function: String, payload: T) {
