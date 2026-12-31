@@ -29,7 +29,8 @@ fi
 echo "Step 1/2 — Building Wokyintosh…"
 echo ""
 
-"$BUILD_SCRIPT"
+# Releases stay ad-hoc signed, without a personal certificate.
+CODESIGN_IDENTITY=- "$BUILD_SCRIPT"
 BUILD_STATUS=$?
 
 if [ $BUILD_STATUS -ne 0 ]; then

@@ -86,10 +86,15 @@ echo "Cleaning macOS metadata…"
 /usr/bin/find "$APP" -name '._*' -delete 2>/dev/null || true
 /usr/bin/dot_clean -m "$APP" 2>/dev/null || true
 
-# Ad-hoc sign the local build so macOS treats it as a coherent app bundle.
+# Sign with an Apple Development certificate when there is one: macOS then keeps
+# the Accessibility permission across rebuilds. Otherwise sign ad-hoc.
+# Override with CODESIGN_IDENTITY ("-" forces ad-hoc).
+IDENTITY="${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
+  | sed -n 's/.*"\(Apple Development:[^"]*\)".*/\1/p' | sed -n 1p)}"
+IDENTITY="${IDENTITY:--}"
 if command -v codesign >/dev/null 2>&1; then
   echo "Signing Wokyintosh…"
-  codesign --force --deep --sign - \
+  codesign --force --deep --sign "$IDENTITY" \
     --entitlements "$SRC/Wokyintosh.entitlements" \
     "$APP"
 fi
