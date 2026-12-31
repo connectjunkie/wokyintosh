@@ -54,15 +54,21 @@ final class SystemMonitor {
         defer { previousCPUTicks = current }
         guard let previous = previousCPUTicks else { return 0 }
 
-        let user = current[Int(CPU_STATE_USER)] - previous[Int(CPU_STATE_USER)]
-        let system = current[Int(CPU_STATE_SYSTEM)] - previous[Int(CPU_STATE_SYSTEM)]
-        let idle = current[Int(CPU_STATE_IDLE)] - previous[Int(CPU_STATE_IDLE)]
-        let nice = current[Int(CPU_STATE_NICE)] - previous[Int(CPU_STATE_NICE)]
+        // The kernel's tick counters are 32-bit and wrap after enough uptime.
+        // Wrapping subtraction (&-) yields the correct delta across a wrap,
+        // where plain `-` would trap and crash the app.
+        func delta(_ state: Int32) -> Double {
+            Double(current[Int(state)] &- previous[Int(state)])
+        }
+        let user = delta(CPU_STATE_USER)
+        let system = delta(CPU_STATE_SYSTEM)
+        let idle = delta(CPU_STATE_IDLE)
+        let nice = delta(CPU_STATE_NICE)
 
-        let total = Double(user + system + idle + nice)
+        let total = user + system + idle + nice
         guard total > 0 else { return 0 }
 
-        return max(0, min(100, Double(user + system + nice) / total * 100))
+        return max(0, min(100, (user + system + nice) / total * 100))
     }
 
     private func memoryUsage() -> Double {
